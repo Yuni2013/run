@@ -14,7 +14,8 @@ button{font-size:1.05rem;font-weight:700;background:var(--accent);color:white;bo
 button.secondary{background:#444d5e}
 .hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;font-weight:700;z-index:5;gap:8px}
 .hud span{background:var(--panel);padding:7px 12px;border-radius:10px}
-#dashCanvas{background-color:#080b12;background-repeat:no-repeat;background-size:cover;border-radius:16px;display:block;touch-action:manipulation;width:min(800px,92vw);height:auto;max-height:62vh}
+#dashCanvas{background-color:#080b12;background-repeat:no-repeat;background-size:cover;border-radius:16px;display:block;touch-action:none;width:min(800px,92vw);height:auto;max-height:62vh}
+#screen-dash{touch-action:none}
 .small{font-size:.85rem;color:var(--muted);text-align:center}
 @keyframes jumpin{from{transform:scale(.2) rotate(-15deg);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:520px){.screen{padding-left:8px;padding-right:8px}.hud{font-size:.85rem}}
@@ -92,6 +93,7 @@ function stopDash(){
 }
 function dashKeyHandler(e){ if(e.code==='Space'){ e.preventDefault(); dashJump(); } }
 function dashJump(){
+  if(!dashRunning || !dashPlayer) return;
   if(dashPlayer.onGround){ dashPlayer.vy = -11.34; dashPlayer.onGround=false; }
 }
 
@@ -143,10 +145,12 @@ function dashJump(){
 })();
 
 window.addEventListener('keydown', dashKeyHandler);
-document.getElementById('dashCanvas').addEventListener('pointerdown', (e)=>{
+document.getElementById('screen-dash').addEventListener('pointerdown', (e)=>{
+  if (e.target.closest('.hud')) return;
+  if (!dashRunning || !dashPlayer) return;
   e.preventDefault();
   dashJump();
-});
+}, {passive:false});
 function spawnDashObstacles(){
   dashObstacles.push({x:900, y:326, w:32, h:34, passed:false});
 }

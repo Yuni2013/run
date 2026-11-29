@@ -194,7 +194,7 @@ function spawnDashObstacleGroup(startX){
     let x = startX;
     for(let i=0;i<count;i++){
       dashObstacles.push(makeDashObstacle('basic', x));
-      x += 175 + Math.random()*35;
+      x += 300 + Math.random()*50;
     }
   }else{
     dashObstacles.push(makeDashObstacle('pit', startX));

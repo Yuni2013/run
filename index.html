@@ -98,7 +98,7 @@ function dashKeyHandler(e){ if(e.code==='Space'){ e.preventDefault(); dashJumpHe
 function dashKeyUpHandler(e){ if(e.code==='Space') dashJumpHeld = false; }
 function dashJump(){
   if(!dashRunning || !dashPlayer) return;
-  if(dashPlayer.onGround){ dashPlayer.vy = -11.34; dashPlayer.onGround=false; }
+  if(dashPlayer.onGround){ dashPlayer.vy = -13.3; dashPlayer.onGround=false; }
 }
 
 (function(){
@@ -237,7 +237,7 @@ function dashLoop(){
   if(groundStart < 800){ctx.beginPath();ctx.moveTo(groundStart,360);ctx.lineTo(800,360);ctx.stroke();}
 
   if(dashJumpHeld && dashPlayer.onGround) dashJump();
-  dashPlayer.vy += 0.54;
+  dashPlayer.vy += 0.75;
   dashPlayer.y += dashPlayer.vy;
   if(dashPlayer.y >= 316){ dashPlayer.y = 316; dashPlayer.vy = 0; dashPlayer.onGround = true; }
 

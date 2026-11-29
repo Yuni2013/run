@@ -153,13 +153,28 @@ window.addEventListener('keyup', dashKeyUpHandler);
 window.addEventListener('pointerup', ()=>{ dashJumpHeld = false; });
 window.addEventListener('pointercancel', ()=>{ dashJumpHeld = false; });
 window.addEventListener('blur', ()=>{ dashJumpHeld = false; });
-document.getElementById('screen-dash').addEventListener('pointerdown', (e)=>{
+const dashScreen = document.getElementById('screen-dash');
+function beginDashHold(e){
   if (e.target.closest('.hud')) return;
   if (!dashRunning || !dashPlayer) return;
-  e.preventDefault();
+  if (e.cancelable) e.preventDefault();
   dashJumpHeld = true;
+  // Keep receiving the release event even if the finger moves outside the game area.
+  if (e.pointerId !== undefined && dashScreen.setPointerCapture) {
+    try { dashScreen.setPointerCapture(e.pointerId); } catch(err) {}
+  }
   dashJump();
-}, {passive:false});
+}
+function endDashHold(){
+  dashJumpHeld = false;
+}
+dashScreen.addEventListener('pointerdown', beginDashHold, {passive:false});
+dashScreen.addEventListener('pointerup', endDashHold);
+dashScreen.addEventListener('pointercancel', endDashHold);
+// Touch fallback for mobile browsers where pointer events are interrupted.
+dashScreen.addEventListener('touchstart', beginDashHold, {passive:false});
+dashScreen.addEventListener('touchend', endDashHold);
+dashScreen.addEventListener('touchcancel', endDashHold);
 function makeDashObstacle(type, x){
   if(type === 'low') return {type, x, y:338, w:62, h:22, passed:false};
   if(type === 'high') return {type, x, y:292, w:42, h:68, passed:false};

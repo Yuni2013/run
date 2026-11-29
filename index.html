@@ -151,13 +151,38 @@ document.getElementById('screen-dash').addEventListener('pointerdown', (e)=>{
   e.preventDefault();
   dashJump();
 }, {passive:false});
+function makeDashObstacle(type, x){
+  if(type === 'low') return {type, x, y:338, w:62, h:22, passed:false};
+  if(type === 'high') return {type, x, y:292, w:42, h:68, passed:false};
+  if(type === 'pit') return {type, x, y:360, w:112 + Math.random()*18, h:40, passed:false};
+  return {type:'basic', x, y:326, w:32, h:34, passed:false};
+}
+function spawnDashObstacleGroup(startX){
+  const roll = Math.random();
+  if(roll < 0.52){
+    dashObstacles.push(makeDashObstacle('basic', startX));
+  }else if(roll < 0.66){
+    dashObstacles.push(makeDashObstacle('low', startX));
+  }else if(roll < 0.80){
+    dashObstacles.push(makeDashObstacle('high', startX));
+  }else if(roll < 0.95){
+    const count = 2 + Math.floor(Math.random()*3);
+    let x = startX;
+    for(let i=0;i<count;i++){
+      dashObstacles.push(makeDashObstacle('basic', x));
+      x += 125 + Math.random()*30;
+    }
+  }else{
+    dashObstacles.push(makeDashObstacle('pit', startX));
+  }
+}
 function spawnDashObstacles(){
-  dashObstacles.push({x:900, y:326, w:32, h:34, passed:false});
+  spawnDashObstacleGroup(900);
 }
 function addDashObstacle(){
   const last = dashObstacles[dashObstacles.length - 1];
   const gap = 310 + Math.random() * 100;
-  dashObstacles.push({x:last.x + gap, y:326, w:32, h:34, passed:false});
+  spawnDashObstacleGroup(last.x + gap);
 }
 
 function dashLoop(){
@@ -168,8 +193,24 @@ function dashLoop(){
   ctx.fillStyle = '#080b12';
   ctx.fillRect(0,0,cvs.width,cvs.height);
   ctx.fillStyle = '#2a2f3d';
-  ctx.fillRect(0,360,800,40);
-  ctx.strokeStyle='#4a5060'; ctx.beginPath(); ctx.moveTo(0,360); ctx.lineTo(800,360); ctx.stroke();
+  let groundStart = 0;
+  const visiblePits = dashObstacles.filter(ob => ob.type === 'pit').sort((a,b)=>a.x-b.x);
+  visiblePits.forEach(pit=>{
+    const left = Math.max(0, pit.x);
+    const right = Math.min(800, pit.x + pit.w);
+    if(left > groundStart) ctx.fillRect(groundStart,360,left-groundStart,40);
+    groundStart = Math.max(groundStart,right);
+  });
+  if(groundStart < 800) ctx.fillRect(groundStart,360,800-groundStart,40);
+  ctx.strokeStyle='#4a5060';
+  groundStart = 0;
+  visiblePits.forEach(pit=>{
+    const left = Math.max(0, pit.x);
+    const right = Math.min(800, pit.x + pit.w);
+    if(left > groundStart){ctx.beginPath();ctx.moveTo(groundStart,360);ctx.lineTo(left,360);ctx.stroke();}
+    groundStart = Math.max(groundStart,right);
+  });
+  if(groundStart < 800){ctx.beginPath();ctx.moveTo(groundStart,360);ctx.lineTo(800,360);ctx.stroke();}
 
   dashPlayer.vy += 0.54;
   dashPlayer.y += dashPlayer.vy;
@@ -180,14 +221,50 @@ function dashLoop(){
 
   let hit = false;
   dashObstacles.forEach(ob=>{
-    ob.x -= dashSpeed;
-    ctx.fillStyle = '#ff5a5f';
-    ctx.beginPath();
-    ctx.moveTo(ob.x, ob.y+ob.h);
-    ctx.lineTo(ob.x+ob.w/2, ob.y);
-    ctx.lineTo(ob.x+ob.w, ob.y+ob.h);
-    ctx.closePath();
-    ctx.fill();
+    if(ob.type === 'pit'){
+      ctx.fillStyle = '#070510';
+      ctx.fillRect(ob.x,360,ob.w,40);
+      ctx.strokeStyle = '#b56cff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ob.x,360); ctx.lineTo(ob.x+10,374);
+      ctx.lineTo(ob.x+ob.w-10,374); ctx.lineTo(ob.x+ob.w,360);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      if(dashPlayer.x + dashPlayer.w > ob.x && dashPlayer.x < ob.x + ob.w && dashPlayer.y + dashPlayer.h > 356){
+        hit = true;
+      }
+    }else{
+      if(ob.type === 'low'){
+        ctx.fillStyle = '#ff9b45';
+        ctx.fillRect(ob.x,ob.y+7,ob.w,ob.h-7);
+        ctx.beginPath();
+        ctx.moveTo(ob.x,ob.y+8); ctx.lineTo(ob.x+12,ob.y);
+        ctx.lineTo(ob.x+24,ob.y+8); ctx.lineTo(ob.x+36,ob.y);
+        ctx.lineTo(ob.x+48,ob.y+8); ctx.lineTo(ob.x+ob.w,ob.y+8);
+        ctx.closePath(); ctx.fill();
+      }else if(ob.type === 'high'){
+        ctx.fillStyle = '#ff3f67';
+        ctx.beginPath();
+        ctx.moveTo(ob.x,ob.y+ob.h);
+        ctx.lineTo(ob.x+ob.w/2,ob.y);
+        ctx.lineTo(ob.x+ob.w,ob.y+ob.h);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffb0bd';
+        ctx.fillRect(ob.x+ob.w/2-2,ob.y+18,4,ob.h-20);
+      }else{
+        ctx.fillStyle = '#ff5a5f';
+        ctx.beginPath();
+        ctx.moveTo(ob.x,ob.y+ob.h);
+        ctx.lineTo(ob.x+ob.w/2,ob.y);
+        ctx.lineTo(ob.x+ob.w,ob.y+ob.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const px1=dashPlayer.x+5, px2=dashPlayer.x+dashPlayer.w-5, py1=dashPlayer.y+5, py2=dashPlayer.y+dashPlayer.h-5;
+      const ox1=ob.x+4, ox2=ob.x+ob.w-4, oy1=ob.y+4, oy2=ob.y+ob.h;
+      if(px1<ox2 && px2>ox1 && py1<oy2 && py2>oy1){ hit = true; }
+    }
 
     if(!ob.passed && ob.x + ob.w < dashPlayer.x){
       ob.passed = true;
@@ -198,9 +275,7 @@ function dashLoop(){
       }
       updateDashScore();
     }
-    const px1=dashPlayer.x+5, px2=dashPlayer.x+dashPlayer.w-5, py1=dashPlayer.y+5, py2=dashPlayer.y+dashPlayer.h-5;
-    const ox1=ob.x+5, ox2=ob.x+ob.w-5, oy1=ob.y+6, oy2=ob.y+ob.h;
-    if(px1<ox2 && px2>ox1 && py1<oy2 && py2>oy1){ hit = true; }
+    ob.x -= dashSpeed;
   });
 
   dashObstacles = dashObstacles.filter(ob => ob.x + ob.w > -10);

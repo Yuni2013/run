@@ -52,6 +52,7 @@ function show(id){
 }
 function goLobby(){show('screen-start')}
 let dashCtx, dashAnim, dashPlayer, dashObstacles, dashSpeed, dashScore, dashRunning;
+let dashJumpHeld = false;
 let dashBest = 0;
 let dashLastScore = 0;
 try {
@@ -81,6 +82,7 @@ function startDash(){
   dashSpeed = 7.5;
   dashScore = 0;
   dashRunning = true;
+  dashJumpHeld = false;
   updateDashScore();
   document.getElementById('failMsg').textContent = '장애물에 부딪혔습니다.';
   spawnDashObstacles();
@@ -88,10 +90,12 @@ function startDash(){
 }
 function stopDash(){
   dashRunning = false;
+  dashJumpHeld = false;
   if(dashAnim) cancelAnimationFrame(dashAnim);
   dashAnim = null;
 }
-function dashKeyHandler(e){ if(e.code==='Space'){ e.preventDefault(); dashJump(); } }
+function dashKeyHandler(e){ if(e.code==='Space'){ e.preventDefault(); dashJumpHeld = true; dashJump(); } }
+function dashKeyUpHandler(e){ if(e.code==='Space') dashJumpHeld = false; }
 function dashJump(){
   if(!dashRunning || !dashPlayer) return;
   if(dashPlayer.onGround){ dashPlayer.vy = -11.34; dashPlayer.onGround=false; }
@@ -145,10 +149,15 @@ function dashJump(){
 })();
 
 window.addEventListener('keydown', dashKeyHandler);
+window.addEventListener('keyup', dashKeyUpHandler);
+window.addEventListener('pointerup', ()=>{ dashJumpHeld = false; });
+window.addEventListener('pointercancel', ()=>{ dashJumpHeld = false; });
+window.addEventListener('blur', ()=>{ dashJumpHeld = false; });
 document.getElementById('screen-dash').addEventListener('pointerdown', (e)=>{
   if (e.target.closest('.hud')) return;
   if (!dashRunning || !dashPlayer) return;
   e.preventDefault();
+  dashJumpHeld = true;
   dashJump();
 }, {passive:false});
 function makeDashObstacle(type, x){
@@ -170,7 +179,7 @@ function spawnDashObstacleGroup(startX){
     let x = startX;
     for(let i=0;i<count;i++){
       dashObstacles.push(makeDashObstacle('basic', x));
-      x += 125 + Math.random()*30;
+      x += 175 + Math.random()*35;
     }
   }else{
     dashObstacles.push(makeDashObstacle('pit', startX));
@@ -212,6 +221,7 @@ function dashLoop(){
   });
   if(groundStart < 800){ctx.beginPath();ctx.moveTo(groundStart,360);ctx.lineTo(800,360);ctx.stroke();}
 
+  if(dashJumpHeld && dashPlayer.onGround) dashJump();
   dashPlayer.vy += 0.54;
   dashPlayer.y += dashPlayer.vy;
   if(dashPlayer.y >= 316){ dashPlayer.y = 316; dashPlayer.vy = 0; dashPlayer.onGround = true; }
